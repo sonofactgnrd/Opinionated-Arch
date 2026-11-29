@@ -16,8 +16,11 @@ OFFICIAL_PKGS=(
     wofi
     waybar
     kitty
-    pulseaudio
-    pulseaudio-alsa
+    pipewire
+    pipewire-pulse
+    pipewire-alsa
+    pipewire-jack
+    wireplumber
     ttf-firacode-nerd
     ttf-jetbrains-mono-nerd
     bat
@@ -50,18 +53,21 @@ fi
 echo ":: Installing AUR packages..."
 yay -S --needed --noconfirm "${AUR_PKGS[@]}"
 
-# --- 3. Safe Symlink Function (No Overwrites) ---
+# --- 3. Enable PipeWire User Services ---
+echo ":: Enabling PipeWire audio services..."
+systemctl --user enable --now pipewire.socket pipewire-pulse.socket wireplumber.service 2>/dev/null || \
+    systemctl --user enable pipewire.socket pipewire-pulse.socket wireplumber.service
+
+# --- 4. Safe Symlink Function (No Overwrites) ---
 link_item() {
     local src="$1"
     local dest="$2"
 
-    # Skip if already linked to this exact repo path
     if [ -L "$dest" ] && [ "$(readlink "$dest")" == "$src" ]; then
         echo "[OK] $dest already linked."
         return
     fi
 
-    # Back up existing directory, file, or conflicting symlink
     if [ -e "$dest" ] || [ -L "$dest" ]; then
         echo "[BACKUP] Moving existing $dest -> $BACKUP_DIR/"
         mkdir -p "$BACKUP_DIR"
@@ -73,14 +79,14 @@ link_item() {
     echo "[LINKED] $src -> $dest"
 }
 
-# --- 4. Deploy .config (App by App) ---
+# --- 5. Deploy .config (App by App) ---
 echo ":: Linking .config directories..."
 for item in "$DOTFILES_DIR/.config/"*; do
     [ -e "$item" ] || continue
     link_item "$item" "$HOME/.config/$(basename "$item")"
 done
 
-# --- 5. Deploy .local/bin Scripts (Script by Script) ---
+# --- 6. Deploy .local/bin Scripts (Script by Script) ---
 echo ":: Linking .local/bin scripts..."
 for script in "$DOTFILES_DIR/.local/bin/"*; do
     [ -e "$script" ] || continue
@@ -88,14 +94,13 @@ for script in "$DOTFILES_DIR/.local/bin/"*; do
     link_item "$script" "$HOME/.local/bin/$(basename "$script")"
 done
 
-# --- 6. Deploy Wallpapers ---
+# --- 7. Deploy Wallpapers ---
 if [ -d "$DOTFILES_DIR/Wallpapers" ]; then
     echo ":: Linking Wallpapers..."
-    # Change to "$HOME/Wallpapers" if your scripts look there instead
     link_item "$DOTFILES_DIR/Wallpapers" "$HOME/Pictures/Wallpapers"
 fi
 
-# --- 7. Configure keyd (Caps Lock -> Escape) ---
+# --- 8. Configure keyd (Caps Lock -> Escape) ---
 echo ":: Configuring keyd (Caps Lock -> Escape)..."
 sudo mkdir -p /etc/keyd
 if [ ! -f /etc/keyd/default.conf ]; then
@@ -114,7 +119,7 @@ fi
 sudo systemctl enable --now keyd
 sudo keyd reload
 
-# --- 8. Limit Battery Charging to 80% ---
+# --- 9. Limit Battery Charging to 80% ---
 echo ":: Configuring 80% battery charge limit..."
 if ls /sys/class/power_supply/BAT*/charge_control_end_threshold &> /dev/null; then
     if [ ! -f /etc/systemd/system/battery-charge-threshold.service ]; then
@@ -137,7 +142,36 @@ EOF
 
     sudo systemctl enable --now battery-charge-threshold.service
 else
-    echo "[SKIP] Hardware battery threshold interface not found (may require vendor-specific tool or BIOS setting)."
+    echo "[SKIP] Hardware battery threshold interface not found."
+fi
+
+# --- 10. Start awww-daemon & Waybar Immediately ---
+echo ":: Starting awww-daemon and waybar..."
+if [ -n "$WAYLAND_DISPLAY" ]; then
+    if ! pgrep -x "awww-daemon" > /dev/null; then
+        setsid -f awww-daemon > /dev/null 2>&1
+        echo "[STARTED] awww-daemon"
+    else
+        echo "[OK] awww-daemon is already running."
+    fi
+
+    if ! pgrep -x "waybar" > /dev/null; then
+        setsid -f waybar > /dev/null 2>&1
+        echo "[STARTED] waybar"
+    else
+        echo "[OK] waybar is already running."
+    fi
+else
+    echo "[SKIP] Not inside an active Wayland session (will launch on login)."
 fi
 
 echo ":: Setup complete!"
+
+# --- 11. Prompt to Reboot ---
+read -rp ":: Would you like to reboot now? [Y/n]: " REBOOT_CHOICE
+if [[ -z "$REBOOT_CHOICE" || "$REBOOT_CHOICE" =~ ^[Yy]$ ]]; then
+    echo ":: Rebooting..."
+    sudo reboot
+else
+    echo ":: Reboot skipped. Please reboot later to ensure all services and environment changes take full effect."
+fi
