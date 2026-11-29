@@ -97,7 +97,7 @@ done
 # --- 7. Deploy Wallpapers ---
 if [ -d "$DOTFILES_DIR/Wallpapers" ]; then
     echo ":: Linking Wallpapers..."
-    link_item "$DOTFILES_DIR/Wallpapers" "$HOME/Pictures/Wallpapers"
+    link_item "$DOTFILES_DIR/Wallpapers" "$HOME/Wallpapers"
 fi
 
 # --- 8. Configure keyd (Caps Lock -> Escape) ---
