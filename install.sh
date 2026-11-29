@@ -95,6 +95,12 @@ for script in "$DOTFILES_DIR/.local/bin/"*; do
 done
 
 # --- 7. Deploy Wallpapers ---
+
+systemctl --user disable --now awww.service 2>/dev/null
+awww-daemon >/dev/null 2>&1 &
+sleep 0.5
+~/.local/bin/wallpaper-switch.sh
+
 if [ -d "$DOTFILES_DIR/Wallpapers" ]; then
     echo ":: Linking Wallpapers..."
     link_item "$DOTFILES_DIR/Wallpapers" "$HOME/Wallpapers"
@@ -118,6 +124,8 @@ fi
 
 sudo systemctl enable --now keyd
 sudo keyd reload
+
+systemctl --user enable --now waybar   
 
 # --- 9. Limit Battery Charging to 80% ---
 echo ":: Configuring 80% battery charge limit..."
