@@ -96,10 +96,7 @@ done
 
 # --- 7. Deploy Wallpapers ---
 
-systemctl --user disable --now awww.service 2>/dev/null
-awww-daemon >/dev/null 2>&1 &
-sleep 0.5
-~/.local/bin/wallpaper-switch.sh
+
 
 if [ -d "$DOTFILES_DIR/Wallpapers" ]; then
     echo ":: Linking Wallpapers..."
@@ -155,25 +152,11 @@ fi
 
 # --- 10. Start awww-daemon & Waybar Immediately ---
 echo ":: Starting awww-daemon and waybar..."
-if [ -n "$WAYLAND_DISPLAY" ]; then
-    if ! pgrep -x "awww-daemon" > /dev/null; then
-        setsid -f awww-daemon > /dev/null 2>&1
-        echo "[STARTED] awww-daemon"
-    else
-        echo "[OK] awww-daemon is already running."
-    fi
+awww-daemon
+sleep 0.5
+~/.local/bin/wallpaper-switch.sh
 
-    if ! pgrep -x "waybar" > /dev/null; then
-        setsid -f waybar > /dev/null 2>&1
-        echo "[STARTED] waybar"
-    else
-        echo "[OK] waybar is already running."
-    fi
-else
-    echo "[SKIP] Not inside an active Wayland session (will launch on login)."
-fi
-
-echo ":: Setup complete!"
+systemctl --user enable --now waybar
 
 # --- 11. Prompt to Reboot ---
 read -rp ":: Would you like to reboot now? [Y/n]: " REBOOT_CHOICE
