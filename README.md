@@ -5,4 +5,4 @@ Made some arch linux pre-configured to teach my family how to uses a "Man's" ope
 # To Install
 - git clone https://github.com/sonofactgnrd/Opinionated-Arch/
 - cd Opininonated-Arch
-- ./install (Will come later)
+- ./install
