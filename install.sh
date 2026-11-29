@@ -155,6 +155,7 @@ echo ":: Starting awww-daemon and waybar..."
 awww-daemon
 sleep 0.5
 ~/.local/bin/wallpaper-switch.sh
+chmod +x ~/.local/bin/wallpaper-switch.sh
 
 systemctl --user enable --now waybar
 
