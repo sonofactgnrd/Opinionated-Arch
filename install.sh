@@ -30,6 +30,8 @@ OFFICIAL_PKGS=(
     zoxide
     eza
     keyd
+    zip
+    unzip
 )
 
 # --- 2. AUR Packages (yay) ---
